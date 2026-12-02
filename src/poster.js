@@ -5,7 +5,7 @@
    the same code as the KothayJabo app (client/src/rewards/cards.js).
    ========================================================================== */
 export const W = 1080, H = 1920;
-const GF = { bg: '#060403', bill: '#8A7C62', billHi: '#B3A27E' };
+const GF = { bg: '#060403', bill: '#8A7C62', billHi: '#B3A27E', billLo: '#9C8D6E', tag: '#E4D2A6', star: '#F2E4C2' };
 const OSWALD = (w, s) => `${w} ${s}px "Oswald", "Anek Bangla", sans-serif`;
 const SERIF_BN = (s) => `600 ${s}px "Noto Serif Bengali", serif`;
 const SANS_BN = (s) => `500 ${s}px "Anek Bangla", sans-serif`;
@@ -77,7 +77,22 @@ function gfPerson(ctx, env, data) {
         if (img.height * s > 1300) s = 1300 / img.height;
         const dw = img.width * s, dh = img.height * s;
         const dx = W * 0.5 - (data.headX ?? 0.5) * dw;
-        ctx.drawImage(gfGrade(env, img, dw, dh, true), dx, 205, dw, dh);
+        const graded = gfGrade(env, img, dw, dh, true);
+        // A photo that ends at the shoulders leaves straight edges inside the
+        // frame: melt the outer sides into the dark, as the body fades below.
+        if (graded !== img && dw < W - 4) {
+            const g = graded.getContext('2d');
+            const edge = graded.width * 0.2;
+            const side = g.createLinearGradient(0, 0, graded.width, 0);
+            side.addColorStop(0, 'rgba(0,0,0,0)');
+            side.addColorStop(edge / graded.width, 'rgba(0,0,0,1)');
+            side.addColorStop(1 - edge / graded.width, 'rgba(0,0,0,1)');
+            side.addColorStop(1, 'rgba(0,0,0,0)');
+            g.globalCompositeOperation = 'destination-in';
+            g.fillStyle = side; g.fillRect(0, 0, graded.width, graded.height);
+            g.globalCompositeOperation = 'source-over';
+        }
+        ctx.drawImage(graded, dx, 205, dw, dh);
     } else {
         const boxH = 1380;
         const s = Math.max(W / img.width, boxH / img.height);
@@ -98,20 +113,24 @@ function gfPerson(ctx, env, data) {
     }
 }
 
+/* Billing block: mixed sizes like real poster credits, small words smaller,
+   the star's name heavier and brightest. runs: [text, small, star]. */
 function billingLine(ctx, runs, y, big, maxW) {
     const W = 1080;
-    const measure = (s) => runs.reduce((sum, [t, sm]) => { ctx.font = OSWALD(400, sm ? s * 0.62 : s); return sum + ctx.measureText(t).width; }, 0)
-        + (runs.length - 1) * s * 0.42;
+    const font = (s, sm, star) => OSWALD(star ? 600 : 400, sm ? Math.round(s * 0.6) : s);
+    const measure = (s) => runs.reduce((sum, [t, sm, st]) => { ctx.font = font(s, sm, st); return sum + ctx.measureText(t).width; }, 0)
+        + (runs.length - 1) * s * 0.36;
     let s = big;
     while (s > 12 && measure(s) > maxW) s -= 1;
     let x = (W - measure(s)) / 2;
     ctx.textAlign = 'left';
-    for (const [t, sm] of runs) {
-        ctx.font = OSWALD(400, sm ? Math.round(s * 0.62) : s);
-        ctx.fillStyle = sm ? GF.bill : GF.billHi;
+    for (const [t, sm, st] of runs) {
+        ctx.font = font(s, sm, st);
+        ctx.fillStyle = st ? GF.star : sm ? GF.billLo : GF.billHi;
         ctx.fillText(t, x, y);
-        x += ctx.measureText(t).width + s * 0.42;
+        x += ctx.measureText(t).width + s * 0.36;
     }
+    return s;
 }
 
 /** assets: { bg, title, titleMeta } ; data: { photo, photoKind, headX, role, lang, name, count } */
@@ -128,32 +147,37 @@ export function drawPoster(ctx, assets, data) {
     ctx.fillStyle = fade; ctx.fillRect(0, 1000, W, 330);
     ctx.fillStyle = GF.bg; ctx.fillRect(0, 1330, W, H - 1330);
 
-    ctx.drawImage(assets.title, 0, assets.titleMeta.y);
-    const base = assets.titleMeta.base;
+    // title 25px higher than the baked position, to make room for the credits
+    const lift = 25;
+    ctx.drawImage(assets.title, 0, assets.titleMeta.y - lift);
+    const base = assets.titleMeta.base - lift;
 
     ctx.textAlign = 'center';
-    ctx.fillStyle = GF.billHi;
+    ctx.fillStyle = GF.tag;
     if (bn) {
-        const line = `${role.bn} — ${role.line_bn}`;
-        fit(ctx, line, SERIF_BN, 36, W - 160, 24);
-        ctx.fillText(line, W / 2, base + 92);
+        const line = role.line_bn;
+        fit(ctx, line, SERIF_BN, 42, W - 130, 28);
+        ctx.fillText(line, W / 2, base + 78);
     } else {
         const line = role.line_en.toUpperCase();
-        fit(ctx, line, (s) => OSWALD(400, s), 30, W - 160, 18);
-        ctx.fillText(line, W / 2, base + 88);
+        fit(ctx, line, (s) => OSWALD(500, s), 38, W - 130, 22);
+        ctx.fillText(line, W / 2, base + 74);
     }
 
+    // billing block: presents / title starring name / facts / ©
     const name = (data.name || 'KothayJabo').toUpperCase();
-    billingLine(ctx, [['KOTHAYJABO PICTURES', false], ['presents', true], [`“${role.en.toUpperCase()}”`, false], ['starring', true], [name, false]], 1760, 30, W - 120);
+    const yCopy = H - 46, yFacts = yCopy - 58, yBill = yFacts - 66, yPresents = yBill - 58;
+    billingLine(ctx, [['KOTHAYJABO', false], ['presents', true]], yPresents, 40, W - 96);
+    billingLine(ctx, [[`“${role.en.toUpperCase()}”`, false], ['starring', true], [name, false, true]], yBill, 40, W - 96);
+    ctx.textAlign = 'center'; ctx.fillStyle = GF.billHi;
     if (bn) {
-        ctx.textAlign = 'center'; ctx.fillStyle = GF.bill;
-        ctx.font = SANS_BN(24);
-        ctx.fillText(`${bnNum(data.count)}টা জায়গার খবর ফাঁস`, W / 2, 1806);
+        ctx.font = SANS_BN(40);
+        ctx.fillText(`${bnNum(data.count)}টা জায়গার খবর ফাঁস`, W / 2, yFacts);
     } else {
-        billingLine(ctx, [[`${data.count} ${data.count === 1 ? 'PLACE' : 'PLACES'}`, false], ['leaked', true]], 1806, 26, W - 160);
+        billingLine(ctx, [[`${data.count} ${data.count === 1 ? 'PLACE' : 'PLACES'}`, false], ['leaked', true]], yFacts, 40, W - 160);
     }
-    ctx.textAlign = 'center'; ctx.fillStyle = GF.bill;
-    ctx.font = OSWALD(400, 19);
-    ctx.fillText('© KOTHAYJABO PICTURES · kothayjabo.com', W / 2, 1858);
+    ctx.textAlign = 'center'; ctx.fillStyle = GF.billLo;
+    ctx.font = OSWALD(400, 40);
+    ctx.fillText('© kothayjabo.com', W / 2, yCopy);
     ctx.textAlign = 'left';
 }
