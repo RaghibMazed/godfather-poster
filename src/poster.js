@@ -167,17 +167,17 @@ export function drawPoster(ctx, assets, data) {
     // billing block: presents / title starring name / facts / ©
     const name = (data.name || 'KothayJabo').toUpperCase();
     const yCopy = H - 46, yFacts = yCopy - 58, yBill = yFacts - 66, yPresents = yBill - 58;
-    billingLine(ctx, [['KOTHAYJABO', false], ['presents', true]], yPresents, 40, W - 96);
-    billingLine(ctx, [[`“${role.en.toUpperCase()}”`, false], ['starring', true], [name, false, true]], yBill, 40, W - 96);
+    billingLine(ctx, [['KOTHAYJABO', false], ['presents', true]], yPresents, 35, W - 96);
+    billingLine(ctx, [[`“${role.en.toUpperCase()}”`, false], ['starring', true], [name, false, true]], yBill, 45, W - 96);
     ctx.textAlign = 'center'; ctx.fillStyle = GF.billHi;
     if (bn) {
-        ctx.font = SANS_BN(40);
+        ctx.font = SANS_BN(35);
         ctx.fillText(`${bnNum(data.count)}টা জায়গার খবর ফাঁস`, W / 2, yFacts);
     } else {
-        billingLine(ctx, [[`${data.count} ${data.count === 1 ? 'PLACE' : 'PLACES'}`, false], ['leaked', true]], yFacts, 40, W - 160);
+        billingLine(ctx, [[`${data.count} ${data.count === 1 ? 'PLACE' : 'PLACES'}`, false], ['leaked', true]], yFacts, 35, W - 160);
     }
     ctx.textAlign = 'center'; ctx.fillStyle = GF.billLo;
-    ctx.font = OSWALD(400, 40);
+    ctx.font = OSWALD(400, 35);
     ctx.fillText('© kothayjabo.com', W / 2, yCopy);
     ctx.textAlign = 'left';
 }
