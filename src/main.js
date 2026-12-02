@@ -1,0 +1,97 @@
+import { makePosterPhoto, preloadCutout } from './cutout.js';
+import { drawPoster, W, H } from './poster.js';
+import { ROLES } from './roles.js';
+
+const BASE = import.meta.env.BASE_URL;
+const $ = (id) => document.getElementById(id);
+const status = (t) => { $('status').textContent = t; };
+const bnNum = (v) => String(v).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
+
+// role picker: the ladder from the casting sheet
+$('role').innerHTML = ROLES.map((r) => `<option value="${r.id}">${r.bn} · ${bnNum(r.min)}${r.min === 100 ? '+' : ''}টা জায়গা</option>`).join('');
+$('role').value = 'vito';
+try { $('name').value = localStorage.getItem('gf-name') || ''; } catch { /* private mode */ }
+
+const threads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
+$('diag').textContent = `${bnNum(threads)} থ্রেড`;
+
+const loadImage = (src) => new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img); img.onerror = reject; img.src = src;
+});
+const fonts = [
+    ['Oswald', 'Oswald-Variable.ttf'], ['Noto Serif Bengali', 'NotoSerifBengali-SemiBold.ttf', '600'], ['Anek Bangla', 'AnekBangla-Medium.ttf', '500'],
+].map(([family, file, weight]) => new FontFace(family, `url(${BASE}fonts/${file})`, weight ? { weight } : {}).load().then((f) => document.fonts.add(f)));
+const bgP = loadImage(`${BASE}poster/bg.jpg`);
+const metaP = fetch(`${BASE}poster/titles.json`).then((r) => r.json());
+const titles = new Map();
+const titleOf = (id) => {
+    if (!titles.has(id)) titles.set(id, loadImage(`${BASE}poster/titles/${id}.png`));
+    return titles.get(id);
+};
+preloadCutout({ force: true });
+
+let photo = null;   // { bitmap, kind, headX, ms, reason }
+let url = null;
+let jpeg = null;
+
+async function draw() {
+    if (!photo) return;
+    const role = ROLES.find((r) => r.id === $('role').value) || ROLES[6];
+    const [bg, meta, title] = await Promise.all([bgP, metaP, titleOf(role.id), ...fonts]);
+    const canvas = document.createElement('canvas');
+    canvas.width = W; canvas.height = H;
+    drawPoster(canvas.getContext('2d'), { bg, title, titleMeta: meta[role.id] }, {
+        photo: photo.bitmap, photoKind: photo.kind, headX: photo.headX, role,
+        lang: $('lang').value, name: $('name').value.trim() || 'কোথায় যাবো', count: role.min,
+    });
+    jpeg = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+    if (url) URL.revokeObjectURL(url);
+    url = URL.createObjectURL(jpeg);
+    $('out').src = url;
+    $('download').href = url;
+    $('result').hidden = false;
+}
+
+$('file').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    $('pickLabel').setAttribute('aria-disabled', 'true');
+    status('ছবি থেকে আপনাকে কেটে বের করা হচ্ছে… (কয়েক সেকেন্ড লাগতে পারে)');
+    const t = performance.now();
+    try {
+        const made = await makePosterPhoto(file);
+        const bitmap = await createImageBitmap(made.blob);
+        photo = { bitmap, kind: made.kind, headX: made.headX, ms: made.ms, reason: made.reason };
+        status('পোস্টার ছাপা হচ্ছে…');
+        await draw();
+        const secs = ((performance.now() - t) / 1000).toFixed(1);
+        status(made.kind === 'cut'
+            ? `হয়ে গেছে, ${bnNum(secs)} সেকেন্ডে। নাম, চরিত্র বা ভাষা বদলালে পোস্টার আবার আঁকা হবে।`
+            : 'ছবি থেকে আপনাকে ঠিকমতো কাটা গেল না, তাই পুরো ছবিটাই বসানো হলো। সামনে থেকে তোলা একার ছবি দিয়ে আবার চেষ্টা করুন।');
+        $('diag').textContent = `${bnNum(threads)} থ্রেড · কাট ${made.ms ? bnNum((made.ms / 1000).toFixed(1)) + 'সে' : '—'}`;
+    } catch (err) {
+        console.error(err);
+        status('কিছু একটা গোলমাল হলো। আরেকবার চেষ্টা করুন।');
+    } finally {
+        $('pickLabel').removeAttribute('aria-disabled');
+    }
+});
+
+for (const id of ['role', 'lang']) $(id).addEventListener('change', draw);
+let typing = 0;
+$('name').addEventListener('input', () => {
+    try { localStorage.setItem('gf-name', $('name').value); } catch { /* private mode */ }
+    clearTimeout(typing); typing = setTimeout(draw, 400);
+});
+
+$('share').addEventListener('click', async () => {
+    if (!jpeg) return;
+    const file = new File([jpeg], 'godfather-poster.jpg', { type: 'image/jpeg' });
+    if (navigator.canShare?.({ files: [file] })) {
+        try { await navigator.share({ files: [file], text: 'আমার গডফাদার পোস্টার · kothayjabo.com' }); } catch { /* cancelled */ }
+    } else {
+        $('download').click();
+    }
+});

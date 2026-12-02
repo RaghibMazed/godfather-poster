@@ -1,0 +1,49 @@
+:root {
+  --bg: #060403;
+  --panel: #14100d;
+  --line: #2e261f;
+  --text: #ecdfc4;
+  --muted: #a8977a;
+  --gold: #c7a257;
+  --gold-hi: #f0dca0;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); }
+body { font: 16px/1.5 "Anek Bangla", system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+main { max-width: 520px; margin: 0 auto; padding: 24px 16px calc(32px + env(safe-area-inset-bottom)); }
+
+header { margin-bottom: 20px; }
+.kicker { margin: 0 0 6px; color: var(--muted); font-size: 14px; }
+h1 { margin: 0 0 8px; font: 600 28px/1.25 "Noto Serif Bengali", serif; color: var(--gold-hi); }
+.lede { margin: 0; color: var(--muted); }
+
+.controls { display: grid; gap: 6px; }
+label { font-size: 14px; color: var(--muted); margin-top: 8px; }
+input[type=text], select {
+  width: 100%; padding: 12px; font: inherit; color: var(--text);
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+}
+input[type=text]:focus, select:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+.pick {
+  display: block; margin-top: 16px; padding: 15px; text-align: center; cursor: pointer;
+  background: var(--gold); color: #160f08; font-weight: 600; font-size: 17px; border-radius: 12px;
+}
+.pick input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.pick:focus-within { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
+.pick[aria-disabled=true] { opacity: .55; pointer-events: none; }
+.hint { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+
+#status { min-height: 1.5em; margin: 16px 0 0; color: var(--muted); font-size: 14px; }
+
+figure { margin: 12px 0 0; }
+#out { display: block; width: 100%; height: auto; border-radius: 8px; background: #000; }
+figcaption { display: flex; gap: 10px; margin-top: 12px; }
+figcaption button, figcaption a {
+  flex: 1; padding: 13px; font: inherit; font-weight: 600; text-align: center; text-decoration: none;
+  color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; cursor: pointer;
+}
+
+footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 32px; font-size: 13px; color: var(--muted); }
+footer a { color: var(--muted); }
+#diag { text-align: right; }

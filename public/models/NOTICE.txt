@@ -1,0 +1,16 @@
+modnet-fp16-v1.onnx
+
+MODNet portrait matting model (half-precision ONNX export), used on the visitor's
+own device to cut the person out of their poster photo.
+
+Source:  https://huggingface.co/Xenova/modnet  (onnx/model_fp16.onnx)
+Original: https://github.com/ZHKKKe/MODNet
+License: Apache License 2.0  https://www.apache.org/licenses/LICENSE-2.0
+SHA-256: 25f165da9bfd30830a575f1f0490f1acd995975cb349bc02f3d79332e1fe5cf6
+
+When replacing the model, give the new file a new name (…-v2.onnx): files in
+/models/ are served as immutable for a year.
+
+Why fp16 and not the 6.6 MB quantized file: on a test portrait the quantized
+model punched a hole in the face (skin close to a red backdrop); fp16 and the
+full model did not, and fp16 runs as fast.

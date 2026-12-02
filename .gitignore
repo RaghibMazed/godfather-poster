@@ -1,0 +1,4 @@
+node_modules/
+dist/
+*.ttf.local
+Corleone*.ttf
